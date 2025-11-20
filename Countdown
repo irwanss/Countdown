@@ -1,0 +1,116 @@
+//+------------------------------------------------------------------+
+//|                       CandleCountdown.mq5                        |
+//+------------------------------------------------------------------+
+#property copyright "Irwan © 2025"
+#property version   "1.0"
+#property strict
+
+// Warna countdown
+input color  WarnaTextAts10 = C'38,166,154';  
+input color  WarnaTextBwh10 = clrRed;
+input int    FontSize    = 8;
+input string FontName    = "Calibri";
+input int    XOffset     = 20;
+input int    YOffset     = 0;
+input bool   ShowBackground = true;
+
+string labelName = "CandleCountdown_Label";
+int     lastLeft = -1;
+
+//------------------------------------------------------------------
+//| OnInit
+//------------------------------------------------------------------
+int OnInit()
+{
+ 
+   if(!ObjectCreate(0, labelName, OBJ_LABEL, 0, 0, 0))
+   {
+      Print("Gagal membuat label: ", GetLastError());
+      return(INIT_FAILED);
+   }
+
+   ObjectSetInteger(0, labelName, OBJPROP_FONTSIZE, FontSize);
+   ObjectSetString (0, labelName, OBJPROP_FONT, FontName);
+   ObjectSetInteger(0, labelName, OBJPROP_COLOR, WarnaTextAts10);
+   ObjectSetInteger(0, labelName, OBJPROP_SELECTABLE, false);
+   ObjectSetInteger(0, labelName, OBJPROP_HIDDEN, true);
+
+   if(ShowBackground)
+      ObjectSetInteger(0, labelName, OBJPROP_BGCOLOR, clrWhite);
+   else
+      ObjectSetInteger(0, labelName, OBJPROP_BGCOLOR, clrNONE);
+
+   EventSetTimer(1);
+   return(INIT_SUCCEEDED);
+}
+
+//------------------------------------------------------------------
+//| OnDeinit
+//------------------------------------------------------------------
+void OnDeinit(const int reason)
+{
+   ObjectDelete(0, labelName);
+   EventKillTimer();
+}
+
+//------------------------------------------------------------------
+//| Update posisi label mengikuti harga real-time
+//------------------------------------------------------------------
+void UpdateLabelPosition()
+{
+   double price = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   int x, y;
+
+   if(ChartTimePriceToXY(0, 0, TimeCurrent(), price, x, y))
+   {
+      ObjectSetInteger(0, labelName, OBJPROP_XDISTANCE, x + XOffset);
+      ObjectSetInteger(0, labelName, OBJPROP_YDISTANCE, y + YOffset);
+      ChartRedraw();
+   }
+}
+
+//------------------------------------------------------------------
+//| OnTimer 
+//------------------------------------------------------------------
+void OnTimer()
+{
+   datetime srvTime   = TimeCurrent();
+   int tfSec          = PeriodSeconds();
+   datetime barStart  = srvTime - (srvTime % tfSec);
+   int left           = (int)(tfSec - (srvTime - barStart));
+
+ 
+   if(left != lastLeft)
+   {
+      lastLeft = left;
+      string txt = TimeToString(left, TIME_SECONDS);
+
+
+      if(left <= 10)
+         ObjectSetInteger(0, labelName, OBJPROP_COLOR, WarnaTextBwh10);
+      else
+         ObjectSetInteger(0, labelName, OBJPROP_COLOR, WarnaTextAts10);
+
+      ObjectSetString(0, labelName, OBJPROP_TEXT, txt);
+      ChartRedraw();
+   }
+}
+
+//------------------------------------------------------------------
+//| OnTick                                                          |
+//------------------------------------------------------------------
+void OnTick()
+{
+   UpdateLabelPosition(); 
+}
+
+//------------------------------------------------------------------
+//| OnChartEvent (update posisi untuk perubahan chart)              |
+//------------------------------------------------------------------
+void OnChartEvent(const int id,
+                  const long &lparam,
+                  const double &dparam,
+                  const string &sparam)
+{
+   UpdateLabelPosition();
+}
